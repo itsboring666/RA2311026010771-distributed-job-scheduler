@@ -39,7 +39,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           if (!activeOrgId) {
             api.get('/organizations').then(orgRes => {
               if (orgRes.data && orgRes.data.length > 0) {
-                setActiveOrg(orgRes.data[0].id);
+                const firstOrgId = orgRes.data[0].id;
+                setActiveOrg(firstOrgId);
+                // Also auto-select first project in that org
+                if (!activeProjectId) {
+                  api.get(`/organizations/${firstOrgId}/projects`).then(projRes => {
+                    if (projRes.data && projRes.data.length > 0) {
+                      setActiveProject(projRes.data[0].id);
+                    }
+                  });
+                }
+              }
+            });
+          } else if (!activeProjectId) {
+            // Org is known but no project — fetch and auto-select first
+            api.get(`/organizations/${activeOrgId}/projects`).then(projRes => {
+              if (projRes.data && projRes.data.length > 0) {
+                setActiveProject(projRes.data[0].id);
               }
             });
           }

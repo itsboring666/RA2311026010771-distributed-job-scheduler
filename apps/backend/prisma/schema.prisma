@@ -261,6 +261,7 @@ model WorkerNode {
   executions     JobExecution[]
   heartbeats     WorkerHeartbeat[]
 
+  @@unique([queueId, pid])
   @@map("workers")
 }
 

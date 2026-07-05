@@ -56,15 +56,42 @@ export class QueueService {
       };
     }
 
-    const [queues, total] = await Promise.all([
+    const [rawQueues, total] = await Promise.all([
       prisma.projectQueue.findMany({
         where: whereClause,
         skip,
         take: limit,
         orderBy: { createdAt: 'desc' },
+        include: {
+          _count: { select: { jobs: true } },
+          jobs: {
+            select: { status: true },
+          }
+        }
       }),
       prisma.projectQueue.count({ where: whereClause }),
     ]);
+
+    const queues = rawQueues.map(q => {
+      const jobStatuses = q.jobs.map(j => j.status);
+      return {
+        id: q.id,
+        projectId: q.projectId,
+        name: q.name,
+        priority: q.priority,
+        concurrency: q.concurrency,
+        maxAttempts: q.maxAttempts,
+        isPaused: q.isPaused,
+        status: q.isPaused ? 'paused' : 'active',
+        createdAt: q.createdAt,
+        updatedAt: q.updatedAt,
+        jobsWaiting: jobStatuses.filter(s => s === 'PENDING').length,
+        jobsActive: jobStatuses.filter(s => s === 'ACTIVE').length,
+        jobsCompleted: jobStatuses.filter(s => s === 'COMPLETED').length,
+        jobsFailed: jobStatuses.filter(s => s === 'FAILED').length,
+        totalJobs: q._count.jobs,
+      };
+    });
 
     return {
       data: queues,

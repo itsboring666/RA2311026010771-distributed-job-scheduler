@@ -21,6 +21,7 @@ dotenv.config();
 
 import http from 'http';
 import { initSocket } from './socket';
+import { queueManager } from './queue/queue-manager';
 
 const app = express();
 const port = process.env.PORT || 4000;
@@ -59,14 +60,40 @@ app.get('/health', async (req, res) => {
   }
 });
 
+/**
+ * Bootstrap: Re-hydrate all existing queues from DB into BullMQ on startup.
+ * This ensures that after a server restart, previously-created queues are
+ * immediately active so jobs can be enqueued without error.
+ */
+async function bootstrapQueues() {
+  try {
+    const queues = await prisma.projectQueue.findMany();
+    logger.info(`[Bootstrap] Rehydrating ${queues.length} queues into BullMQ...`);
+    for (const q of queues) {
+      try {
+        await queueManager.setupQueue(q.id, q.name, q.concurrency);
+        logger.info(`[Bootstrap] Queue "${q.name}" (${q.id}) is ready.`);
+      } catch (err: any) {
+        logger.error(`[Bootstrap] Failed to setup queue "${q.name}": ${err.message}`);
+      }
+    }
+    logger.info('[Bootstrap] All queues are live.');
+  } catch (err: any) {
+    logger.error('[Bootstrap] Failed to bootstrap queues:', err.message);
+  }
+}
+
 if (process.env.NODE_ENV !== 'test') {
   setupWorker();
 }
 
 if (require.main === module) {
-  server.listen(port, () => {
+  server.listen(port, async () => {
     logger.info(`Backend server listening on port ${port}`);
     logger.info(`Swagger docs available at http://localhost:${port}/api-docs`);
+    await bootstrapQueues();
+    queueManager.startHeartbeat();
+    logger.info('[Heartbeat] Worker heartbeat loop started.');
   });
 }
 
