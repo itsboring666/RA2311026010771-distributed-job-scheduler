@@ -16,6 +16,16 @@ export class StatisticsController {
     }
   }
 
+  async getProjectStatistics(req: Request, res: Response) {
+    try {
+      const projectId = req.params.projectId;
+      const stats = await statisticsService.getProjectStatistics(projectId);
+      res.status(200).json({ status: 'success', data: stats });
+    } catch (error: any) {
+      res.status(500).json({ status: 'error', message: error.message });
+    }
+  }
+
   async getAuditLogs(req: Request, res: Response) {
     try {
       const orgId = req.params.orgId;

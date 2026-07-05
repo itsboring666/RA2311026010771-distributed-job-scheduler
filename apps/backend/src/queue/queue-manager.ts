@@ -242,6 +242,17 @@ class QueueManager {
     this.instances.set(queueId, { queue, worker });
     logger.info(`Set up BullMQ queue: ${queueName} with concurrency ${concurrency}`);
     
+    // Register worker in database
+    await prisma.workerNode.create({
+      data: {
+        queueId,
+        hostname: require('os').hostname(),
+        pid: process.pid,
+        status: 'ACTIVE',
+        concurrency
+      }
+    });
+
     return queue;
   }
 
@@ -252,6 +263,14 @@ class QueueManager {
       await instance.queue.close();
       this.instances.delete(queueId);
       logger.info(`Removed BullMQ queue for: ${queueId}`);
+
+      // Unregister worker from database
+      await prisma.workerNode.deleteMany({
+        where: {
+          queueId,
+          pid: process.pid
+        }
+      });
     }
   }
 

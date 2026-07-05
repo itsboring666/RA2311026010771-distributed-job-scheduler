@@ -12,8 +12,11 @@ import {
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet"
 import { Sidebar } from "./Sidebar"
 
+import { useAuth } from "@/providers/AuthProvider"
+
 export function Header() {
   const { theme, setTheme } = useTheme()
+  const { logout } = useAuth()
 
   return (
     <header className="sticky top-0 z-40 flex h-16 items-center gap-4 bg-transparent px-4 sm:px-6">
@@ -55,7 +58,7 @@ export function Header() {
             <DropdownMenuItem>Settings</DropdownMenuItem>
             <DropdownMenuItem>Support</DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>Logout</DropdownMenuItem>
+            <DropdownMenuItem onClick={logout} className="cursor-pointer">Logout</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

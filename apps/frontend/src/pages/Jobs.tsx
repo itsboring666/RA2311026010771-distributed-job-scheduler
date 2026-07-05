@@ -39,8 +39,9 @@ export function Jobs() {
   const [selectedQueueId, setSelectedQueueId] = useState<string>("")
   const [loading, setLoading] = useState(false)
   const { socket } = useSocket()
-  const { activeProjectId } = useAuth()
+  const { activeProjectId, activeOrgId } = useAuth()
   const { toast } = useToast()
+  const [selectedJob, setSelectedJob] = useState<any | null>(null)
 
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [newJobType, setNewJobType] = useState("")
@@ -51,8 +52,8 @@ export function Jobs() {
 
   // Fetch queues when project changes
   useEffect(() => {
-    if (!activeProjectId) return;
-    api.get(`/projects/${activeProjectId}/queues`).then(res => {
+    if (!activeProjectId || !activeOrgId) return;
+    api.get(`/organizations/${activeOrgId}/projects/${activeProjectId}/queues`).then(res => {
       const qs = res.data || []
       setQueues(qs)
       if (qs.length > 0 && !selectedQueueId) {
@@ -215,6 +216,60 @@ export function Jobs() {
               </form>
             </DialogContent>
           </Dialog>
+
+          {/* Job Details Dialog */}
+          <Dialog open={!!selectedJob} onOpenChange={(open) => !open && setSelectedJob(null)}>
+            <DialogContent className="sm:max-w-[600px] glass-card border-none">
+              <DialogHeader>
+                <DialogTitle>Job Details</DialogTitle>
+                <DialogDescription className="text-muted-foreground">
+                  ID: <span className="font-mono text-primary">{selectedJob?.id}</span>
+                </DialogDescription>
+              </DialogHeader>
+              {selectedJob && (
+                <div className="grid gap-4 py-4 max-h-[60vh] overflow-y-auto">
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label className="text-right">Type</Label>
+                    <div className="col-span-3 text-sm font-medium">{selectedJob.type}</div>
+                  </div>
+                  <div className="grid grid-cols-4 items-center gap-4">
+                    <Label className="text-right">Status</Label>
+                    <div className="col-span-3 text-sm font-medium">{selectedJob.status}</div>
+                  </div>
+                  <div className="grid grid-cols-4 items-start gap-4">
+                    <Label className="text-right mt-2">Payload</Label>
+                    <pre className="col-span-3 bg-black/40 p-3 rounded-lg text-xs font-mono text-muted-foreground overflow-x-auto">
+                      {JSON.stringify(selectedJob.data, null, 2)}
+                    </pre>
+                  </div>
+                  {selectedJob.result && (
+                    <div className="grid grid-cols-4 items-start gap-4">
+                      <Label className="text-right mt-2">Result</Label>
+                      <pre className="col-span-3 bg-emerald-500/10 p-3 rounded-lg text-xs font-mono text-emerald-400 overflow-x-auto">
+                        {JSON.stringify(selectedJob.result, null, 2)}
+                      </pre>
+                    </div>
+                  )}
+                  {selectedJob.error && (
+                    <div className="grid grid-cols-4 items-start gap-4">
+                      <Label className="text-right mt-2">Error</Label>
+                      <pre className="col-span-3 bg-destructive/10 p-3 rounded-lg text-xs font-mono text-destructive overflow-x-auto">
+                        {selectedJob.error}
+                      </pre>
+                    </div>
+                  )}
+                  {selectedJob.aiFailureSummary && (
+                    <div className="grid grid-cols-4 items-start gap-4">
+                      <Label className="text-right mt-2">AI Summary</Label>
+                      <div className="col-span-3 bg-amber-500/10 p-3 rounded-lg text-xs font-mono text-amber-400 overflow-x-auto whitespace-pre-wrap">
+                        {selectedJob.aiFailureSummary}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
       <div className="flex items-center space-x-2">
@@ -273,7 +328,7 @@ export function Jobs() {
                   )}
                 </TableCell>
                 <TableCell className="text-right space-x-2">
-                  <Button variant="ghost" size="sm" className="hover:bg-primary/20 hover:text-primary">View Details</Button>
+                  <Button variant="ghost" size="sm" className="hover:bg-primary/20 hover:text-primary" onClick={() => setSelectedJob(job)}>View Details</Button>
                 </TableCell>
               </TableRow>
             ))}

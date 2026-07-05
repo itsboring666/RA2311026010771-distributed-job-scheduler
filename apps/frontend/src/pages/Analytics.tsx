@@ -1,21 +1,24 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis } from "recharts"
+import { useEffect, useState } from "react"
+import { api } from "@/lib/api"
+import { useAuth } from "@/providers/AuthProvider"
 
-const statusData = [
-  { name: 'Completed', value: 400 },
-  { name: 'Failed', value: 300 },
-  { name: 'Pending', value: 300 },
-  { name: 'Delayed', value: 200 },
-];
 const COLORS = ['#10b981', '#ef4444', '#3b82f6', '#f59e0b'];
 
-const queueData = [
-  { name: 'email-delivery', jobs: 4000 },
-  { name: 'invoice-processing', jobs: 3000 },
-  { name: 'data-sync', jobs: 2000 },
-];
-
 export function Analytics() {
+  const [statusData, setStatusData] = useState<any[]>([])
+  const [queueData, setQueueData] = useState<any[]>([])
+  const { activeProjectId } = useAuth()
+
+  useEffect(() => {
+    if (activeProjectId) {
+      api.get(`/projects/${activeProjectId}/statistics`).then((res: any) => {
+        setStatusData(res.data?.statusData || [])
+        setQueueData(res.data?.queueData || [])
+      }).catch((err: any) => console.error(err))
+    }
+  }, [activeProjectId])
   return (
     <div className="flex-1 space-y-4">
       <div className="flex items-center justify-between space-y-2">

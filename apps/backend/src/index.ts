@@ -10,6 +10,11 @@ import projectRoutes from './routes/project.routes';
 import statisticsRoutes from './routes/statistics.routes';
 import queueRoutes from './routes/queue.routes';
 import jobRoutes from './routes/job.routes';
+import workerRoutes from './routes/worker.routes';
+import dlqRoutes from './routes/dlq.routes';
+import logRoutes from './routes/log.routes';
+import projectStatisticsRoutes from './routes/project-statistics.routes';
+import { errorMiddleware } from './middlewares/error.middleware';
 import { setupSwagger } from './config/swagger';
 
 dotenv.config();
@@ -37,6 +42,10 @@ app.use('/api/organizations/:orgId/projects', projectRoutes);
 app.use('/api/organizations/:orgId/statistics', statisticsRoutes);
 app.use('/api/organizations/:orgId/projects/:projectId/queues', queueRoutes);
 app.use('/api/projects/:projectId/queues/:queueId/jobs', jobRoutes);
+app.use('/api/projects/:projectId/workers', workerRoutes);
+app.use('/api/projects/:projectId/dlq', dlqRoutes);
+app.use('/api/projects/:projectId/logs', logRoutes);
+app.use('/api/projects/:projectId/statistics', projectStatisticsRoutes);
 
 // Health check endpoint
 app.get('/health', async (req, res) => {

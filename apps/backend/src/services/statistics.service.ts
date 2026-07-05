@@ -33,4 +33,45 @@ export class StatisticsService {
       projectsCreatedThisMonth,
     };
   }
+
+  async getProjectStatistics(projectId: string) {
+    // 1. Job status distribution
+    const statusGroups = await prisma.job.groupBy({
+      by: ['status'],
+      where: {
+        queue: {
+          projectId
+        }
+      },
+      _count: {
+        id: true
+      }
+    });
+
+    const statusData = statusGroups.map(g => ({
+      name: g.status.charAt(0) + g.status.slice(1).toLowerCase(),
+      value: g._count.id
+    }));
+
+    // 2. Queue volume
+    const queues = await prisma.projectQueue.findMany({
+      where: { projectId },
+      select: {
+        name: true,
+        _count: {
+          select: { jobs: true }
+        }
+      }
+    });
+
+    const queueData = queues.map(q => ({
+      name: q.name,
+      jobs: q._count.jobs
+    }));
+
+    return {
+      statusData,
+      queueData
+    };
+  }
 }

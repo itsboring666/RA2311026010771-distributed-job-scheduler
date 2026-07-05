@@ -1,15 +1,19 @@
 import { Card, CardContent } from "@/components/ui/card"
-
-const logs = [
-  "[2026-07-05 10:15:22] [Worker-1] Starting job processing: job_123",
-  "[2026-07-05 10:15:23] [Worker-1] Successfully fetched data from external API",
-  "[2026-07-05 10:15:24] [Worker-1] Job completed. Duration: 1.2s",
-  "[2026-07-05 10:16:01] [Worker-2] Starting job processing: job_124",
-  "[2026-07-05 10:16:02] [Worker-2] Error: Connection timeout while reaching database.",
-  "[2026-07-05 10:16:02] [Worker-2] Job failed. Moved to DLQ.",
-]
+import { useEffect, useState } from "react"
+import { api } from "@/lib/api"
+import { useAuth } from "@/providers/AuthProvider"
 
 export function Logs() {
+  const [logs, setLogs] = useState<any[]>([])
+  const { activeProjectId } = useAuth()
+
+  useEffect(() => {
+    if (activeProjectId) {
+      api.get(`/projects/${activeProjectId}/logs`).then((res: any) => {
+        setLogs(res.data || [])
+      }).catch((err: any) => console.error(err))
+    }
+  }, [activeProjectId])
   return (
     <div className="flex-1 space-y-4">
       <div className="flex items-center justify-between space-y-2">
@@ -17,9 +21,20 @@ export function Logs() {
       </div>
       <Card className="bg-black text-green-400 font-mono text-sm">
         <CardContent className="p-4 h-[600px] overflow-y-auto">
-          {logs.map((log, i) => (
-            <div key={i} className="mb-1">{log}</div>
-          ))}
+          {logs.map((log, i) => {
+            const workerId = log.execution?.workerId || 'System';
+            const timestamp = new Date(log.timestamp).toLocaleString();
+            let color = "text-green-400";
+            if (log.level === 'error') color = "text-red-400";
+            if (log.level === 'warn') color = "text-yellow-400";
+
+            return (
+              <div key={log.id || i} className={`mb-1 ${color}`}>
+                [{timestamp}] [{workerId}] {log.message}
+              </div>
+            )
+          })}
+          {logs.length === 0 && <div className="text-muted-foreground">No execution logs found.</div>}
         </CardContent>
       </Card>
     </div>

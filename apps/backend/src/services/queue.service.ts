@@ -9,12 +9,21 @@ export class QueueService {
   async createQueue(projectId: string, organizationId: string, userId: string, data: any) {
     const queue = await prisma.projectQueue.create({
       data: {
-        projectId,
+        project: { connect: { id: projectId } },
         name: data.name,
         priority: data.priority,
         concurrency: data.concurrency,
-        retryPolicy: data.retryPolicy,
         maxAttempts: data.maxAttempts,
+        ...(data.retryPolicy ? {
+          retryPolicy: {
+            create: {
+              name: `Policy for ${data.name}`,
+              type: data.retryPolicy,
+              delay: 1000,
+              multiplier: 2.0,
+            }
+          }
+        } : {})
       },
     });
 
@@ -83,7 +92,21 @@ export class QueueService {
   async updateQueue(queueId: string, projectId: string, organizationId: string, userId: string, data: any) {
     const queue = await prisma.projectQueue.update({
       where: { id: queueId, projectId },
-      data,
+      data: {
+        priority: data.priority,
+        concurrency: data.concurrency,
+        maxAttempts: data.maxAttempts,
+        ...(data.retryPolicy ? {
+          retryPolicy: {
+            create: {
+              name: `Updated Policy`,
+              type: data.retryPolicy,
+              delay: 1000,
+              multiplier: 2.0,
+            }
+          }
+        } : {})
+      },
     });
 
     // Restart the BullMQ instance with new config if concurrency changed

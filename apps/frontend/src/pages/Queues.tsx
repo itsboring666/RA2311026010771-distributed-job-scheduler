@@ -38,13 +38,13 @@ export function Queues() {
   const [maxAttempts, setMaxAttempts] = useState("3")
 
   const { toast } = useToast()
-  const { activeProjectId } = useAuth()
+  const { activeProjectId, activeOrgId } = useAuth()
 
   const fetchQueues = async () => {
-    if (!activeProjectId) return;
+    if (!activeProjectId || !activeOrgId) return;
     try {
       setLoading(true)
-      const res = await api.get(`/projects/${activeProjectId}/queues`)
+      const res = await api.get(`/organizations/${activeOrgId}/projects/${activeProjectId}/queues`)
       setQueues(res.data || [])
     } catch (err: any) {
       toast({ title: "Error", description: "Failed to load queues", variant: "destructive" })
@@ -59,10 +59,10 @@ export function Queues() {
 
   const handleCreateQueue = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (!activeProjectId) return;
+    if (!activeProjectId || !activeOrgId) return;
     setIsCreating(true)
     try {
-      await api.post(`/projects/${activeProjectId}/queues`, { 
+      await api.post(`/organizations/${activeOrgId}/projects/${activeProjectId}/queues`, { 
         name, 
         priority: parseInt(priority), 
         concurrency: parseInt(concurrency), 
@@ -81,12 +81,13 @@ export function Queues() {
   }
 
   const togglePause = async (queueId: string, currentStatus: string) => {
+    if (!activeOrgId) return;
     try {
       if (currentStatus === 'paused') {
-        await api.post(`/projects/${activeProjectId}/queues/${queueId}/resume`)
+        await api.post(`/organizations/${activeOrgId}/projects/${activeProjectId}/queues/${queueId}/resume`)
         toast({ title: "Queue Resumed", description: "Queue has been resumed" })
       } else {
-        await api.post(`/projects/${activeProjectId}/queues/${queueId}/pause`)
+        await api.post(`/organizations/${activeOrgId}/projects/${activeProjectId}/queues/${queueId}/pause`)
         toast({ title: "Queue Paused", description: "Queue has been paused" })
       }
       fetchQueues()
